@@ -6,7 +6,7 @@ import TaskwarriorCore
 ///   TASKWARRIOR_APP_SCRIPT   commands separated by ";;", run after startup; `@report <name>`,
 ///                            `@project <name>|-` and `@context <name>` act as the header menus do;
 ///                            `@edit <id>` opens the row's description editor, `@edit <id> <text>` commits it;
-///                            `@keys <vim notation>` types into the window, e.g. `@keys ciwfoo<Esc><CR>` (also `<Up>`, `<Down>`);
+///                            `@keys <vim notation>` types into the window, e.g. `@keys ciwfoo<Esc><CR>` (also `<Up>`, `<Down>`, `<Space>`);
 ///                            `@probe` asks the sync server now, as the app does when it comes to the front
 ///   TASKWARRIOR_APP_SNAPSHOT path of a PNG to write once the script has finished
 ///   TASKWARRIOR_APP_QUIT     "1" to quit after the script / snapshot

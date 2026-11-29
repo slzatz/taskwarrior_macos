@@ -399,6 +399,19 @@ final class AppModel {
         run(line: "\(task.uuid) \(command)")
     }
 
+    /// Tasks a row key's command is queued or running for, until its refresh has landed.
+    private var keyedTasks: Set<String> = []
+
+    /// `perform` for a key in the list (`RowKey`). A second key on the same task before the
+    /// first one's refresh is dropped: `dd` would otherwise mark the task done twice (an error)
+    /// instead of the next one, which only becomes the selection once the list is back.
+    func performFromKey(_ command: String, on task: TaskItem) {
+        guard keyedTasks.insert(task.uuid).inserted else { return }
+        perform(command, on: task)
+        // The queue is serial, so this runs after the command and the refresh it does.
+        enqueueWork { [weak self] in self?.keyedTasks.remove(task.uuid) }
+    }
+
     /// Replaces the task's description with `text`, from the row's inline editor. The text goes
     /// through as one `description:` argument, so words in it like `+x` or `due:` stay text.
     /// Nothing runs when it is empty or unchanged.

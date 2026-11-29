@@ -213,5 +213,6 @@ final class ViLineEditorTests: XCTestCase {
     func testKeyNotation() {
         XCTAssertEqual(ViLineEditor.keys("ci(<Esc><CR><bs><C-r><lt>x<y"),
                        [.char("c"), .char("i"), .char("("), .escape, .enter, .backspace, .ctrl("r"), .char("<"), .char("x"), .char("<"), .char("y")])
+        XCTAssertEqual(ViLineEditor.keys("a<Space>b"), [.char("a"), .char(" "), .char("b")])
     }
 }

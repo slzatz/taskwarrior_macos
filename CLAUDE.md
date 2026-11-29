@@ -92,6 +92,13 @@ after modifications or when the window geometry changes. Views are thin.
 - Row actions in the list call `AppModel.perform`, which goes through `run(line:)` with the
   task's UUID (ids are renumbered by the refresh after each modification), so the usual
   confirmation, log and refresh rules apply. Don't add a separate path.
+- **Letters in the list are actions on the selected task** (`RowKey`: d/Space done, s start/stop,
+  h/m/l/n priority; delete deliberately has no key). They go through `performFromKey`, which is
+  `perform` but drops a second key on the same task until its refresh lands, so a quick `dd`
+  finishes one task, not one plus an error. SwiftUI's `List` does its own type-select (a letter
+  jumps to a row); `NSTableView.allowsTypeSelect = false` doesn't stop it, so a catch-all
+  `onKeyPress(characters: .alphanumerics)` takes unbound letters. SwiftUI asks the **outermost**
+  (last-applied) `onKeyPress` first, so that catch-all is applied before the other handlers.
 - **A bare command acts on the selected task** (`SelectionTarget`): `done`, `modify …`, `delete`
   and the other commands on existing tasks, typed with no filter (`rc.` overrides aside), get
   the selection's uuid inserted before the command word in `run(line:)`, which is also

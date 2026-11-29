@@ -495,3 +495,38 @@ final class CommandPromptTests: XCTestCase {
         XCTAssertEqual(CommandPrompt.line(fromField: CommandPrompt.field(for: "add x")), "add x")
     }
 }
+
+final class RowKeyTests: XCTestCase {
+    private func task(status: String = "pending", priority: String? = nil, start: Bool = false) throws -> TaskItem {
+        var fields = ["\"uuid\":\"598b5414-e410-49f4-8376-014443da82b2\"", "\"status\":\"\(status)\""]
+        if let priority { fields.append("\"priority\":\"\(priority)\"") }
+        if start { fields.append("\"start\":\"20261013T080000Z\"") }
+        return try TaskItem.decodeExport("[{" + fields.joined(separator: ",") + "}]")[0]
+    }
+
+    func testDoneAndStartStop() throws {
+        XCTAssertEqual(RowKey.command(for: "d", on: try task()), "done")
+        XCTAssertEqual(RowKey.command(for: " ", on: try task()), "done")
+        XCTAssertEqual(RowKey.command(for: "d", on: try task(status: "waiting")), "done")
+        XCTAssertEqual(RowKey.command(for: "s", on: try task()), "start")
+        XCTAssertEqual(RowKey.command(for: "s", on: try task(start: true)), "stop")
+    }
+
+    func testPriority() throws {
+        XCTAssertEqual(RowKey.command(for: "h", on: try task()), "modify priority:H")
+        XCTAssertEqual(RowKey.command(for: "m", on: try task(priority: "H")), "modify priority:M")
+        XCTAssertEqual(RowKey.command(for: "l", on: try task(priority: "M")), "modify priority:L")
+        XCTAssertEqual(RowKey.command(for: "n", on: try task(priority: "L")), "modify priority:")
+        // Already so: nothing runs, rather than a toggle.
+        XCTAssertNil(RowKey.command(for: "h", on: try task(priority: "H")))
+        XCTAssertNil(RowKey.command(for: "n", on: try task()))
+    }
+
+    func testOnlyPendingTasksAndKnownKeys() throws {
+        for status in ["completed", "deleted"] {
+            for key in RowKey.keys { XCTAssertNil(RowKey.command(for: key, on: try task(status: status))) }
+        }
+        XCTAssertNil(RowKey.command(for: "x", on: try task()))
+        XCTAssertNil(RowKey.command(for: "D", on: try task()))
+    }
+}

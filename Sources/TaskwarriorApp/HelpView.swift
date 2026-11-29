@@ -19,7 +19,9 @@ struct HelpSection: Identifiable {
     static let all: [HelpSection] = [
         HelpSection(title: "List", entries: [
             .init(keys: "j / k,  ↓ / ↑", summary: "Move the selection"),
-            .init(keys: "Space", summary: "Mark the task done"),
+            .init(keys: "d,  Space", summary: "Mark the task done"),
+            .init(keys: "s", summary: "Start it, or stop it if started"),
+            .init(keys: "h / m / l,  n", summary: "Set its priority high / medium / low, or none (delete is on the right-click menu or the command line)"),
             .init(keys: "Return", summary: "Show its information (Esc goes back to the list); also a double-click"),
             .init(keys: "e", summary: "Edit its description in the row, with vi keys (below)"),
             .init(keys: ":", summary: "Go to the command line"),

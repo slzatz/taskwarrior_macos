@@ -55,7 +55,9 @@ expanded, and no other program can be run from the field.
   none (a context on a project without subprojects) the project menu is left out.
   The rows are exactly the report's, in its order, with the context applied. The app
   starts with the list focused on its first task. Select
-  a row (arrows, or **j** / **k**) and press **Space** (or right-click → Done) to mark it done; double-click or
+  a row (arrows, or **j** / **k**) and press **d** or **Space** (or right-click → Done) to mark it done,
+  **s** to start or stop it, and **h** / **m** / **l** to set its priority (**n** clears it); letters
+  don't jump to rows. Deleting is only on the right-click menu and the command line. Double-click or
   **Return** shows `information` (**Esc** there goes back to the list, on the same task);
   right-click also has start/stop, delete and Copy UUID. To link a task to a vimango note that
   already exists, pick **Copy UUID to Link Note** (it also marks the task as having a note), then

@@ -62,11 +62,24 @@ struct TaskListView: View {
                 } primaryAction: { uuids in
                     if let task = task(for: uuids) { model.perform("information", on: task) }
                 }
+                // Applied first, so it runs last (SwiftUI asks the outermost handler first) and
+                // gets only the keys the handlers below leave: a letter or digit with no binding
+                // does nothing. Otherwise the list's type-select jumps to the next row starting
+                // with it (and beeps on a quick repeat), and letters are actions here (`RowKey`).
+                // The table's `allowsTypeSelect` doesn't reach SwiftUI's own type-select.
+                .onKeyPress(characters: .alphanumerics, phases: [.down, .repeat]) { press in
+                    guard press.modifiers.subtracting(.shift).isEmpty, model.editingUUID == nil else { return .ignored }
+                    return .handled
+                }
                 // While a description is edited its keys belong to the text field.
-                .onKeyPress(.space) {
-                    guard model.editingUUID == nil,
-                          let task = task(for: selection.map { [$0] } ?? []), task.isPending else { return .ignored }
-                    model.perform("done", on: task)
+                // One-key actions on the selected task (`RowKey`). Held keys don't repeat, and a
+                // key taken does nothing for a task it can't change, rather than beep.
+                .onKeyPress(keys: Set(RowKey.keys.map { KeyEquivalent($0) }), phases: .down) { press in
+                    guard press.modifiers.isEmpty, model.editingUUID == nil,
+                          let task = task(for: selection.map { [$0] } ?? []) else { return .ignored }
+                    if let command = RowKey.command(for: press.key.character, on: task) {
+                        model.performFromKey(command, on: task)
+                    }
                     return .handled
                 }
                 .onKeyPress(.return) {

@@ -92,7 +92,7 @@ public struct ViLineEditor: Sendable {
         mode == .insert ? handleInsert(key) : handleNormal(key)
     }
 
-    /// Keys in vim's notation, for tests and scripts: `ciwfoo<Esc>`, `<CR>`, `<BS>`, `<C-r>`.
+    /// Keys in vim's notation, for tests and scripts: `ciwfoo<Esc>`, `<CR>`, `<BS>`, `<C-r>`, `<Space>`.
     public static func keys(_ notation: String) -> [Key] {
         var keys: [Key] = []
         var rest = Substring(notation)
@@ -108,6 +108,7 @@ public struct ViLineEditor: Sendable {
                 case "home": .home
                 case "end": .end
                 case "lt": .char("<")
+                case "space": .char(" ")
                 default: name.count == 3 && name.hasPrefix("c-") ? .ctrl(name.last!) : nil
                 }
                 if let key {

@@ -106,6 +106,10 @@ final class AppModel {
         }
     }
     static let defaultFontSize = 13.0
+    /// How many lines a description may take in the list (View > Max Lines per Task).
+    var descriptionLines: Int {
+        didSet { defaults.set(descriptionLines, forKey: Keys.descriptionLines) }
+    }
     /// Terminal geometry taskwarrior is told about, derived from the text view size.
     private(set) var columns = 0
     private(set) var rows = 0
@@ -138,11 +142,14 @@ final class AppModel {
         static let history = "history"
         static let taskExecutable = "taskExecutable"
         static let displayMode = "displayMode"
+        static let descriptionLines = "descriptionLines"
     }
 
     init() {
         let stored = defaults.double(forKey: Keys.fontSize)
         fontSize = stored > 0 ? stored : Self.defaultFontSize
+        // Unset reads as 0, which clamps to one line.
+        descriptionLines = DescriptionLines.clamped(defaults.integer(forKey: Keys.descriptionLines))
         logExpanded = defaults.object(forKey: Keys.logExpanded) as? Bool ?? true
         history = defaults.stringArray(forKey: Keys.history) ?? []
         displayMode = defaults.string(forKey: Keys.displayMode).flatMap(DisplayMode.init) ?? .list

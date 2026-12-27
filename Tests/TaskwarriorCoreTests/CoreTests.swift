@@ -530,3 +530,29 @@ final class RowKeyTests: XCTestCase {
         XCTAssertNil(RowKey.command(for: "D", on: try task()))
     }
 }
+
+final class DescriptionLinesTests: XCTestCase {
+    func testClamped() {
+        XCTAssertEqual(DescriptionLines.clamped(0), 1)   // an unset preference
+        XCTAssertEqual(DescriptionLines.clamped(3), 3)
+        XCTAssertEqual(DescriptionLines.clamped(9), 5)
+    }
+
+    func testSplitsAfterTheLastWordThatFits() throws {
+        let text = "Renew the certificate before the old one expires and tell the team which hosts changed"
+        let split = try XCTUnwrap(DescriptionLines.splitFirstLine(of: text, width: 200, fontSize: 13))
+        // Nothing lost, and the break is between words.
+        XCTAssertEqual(split.first + " " + split.rest, text)
+        XCTAssertGreaterThan(split.first.split(separator: " ").count, 1)
+        // A wider line takes more of it.
+        let wider = try XCTUnwrap(DescriptionLines.splitFirstLine(of: text, width: 400, fontSize: 13))
+        XCTAssertGreaterThan(wider.first.count, split.first.count)
+    }
+
+    func testNoSplit() {
+        XCTAssertNil(DescriptionLines.splitFirstLine(of: "Buy milk", width: 400, fontSize: 13))
+        XCTAssertNil(DescriptionLines.splitFirstLine(of: "Buy milk and eggs", width: 0, fontSize: 13))
+        // Not even the first word fits: left to wrap in its own column.
+        XCTAssertNil(DescriptionLines.splitFirstLine(of: "Supercalifragilisticexpialidocious and more", width: 40, fontSize: 13))
+    }
+}

@@ -39,7 +39,8 @@ arguments) and handed straight to the `task` binary. Globs, `$VARIABLES`, pipes,
 expanded, and no other program can be run from the field.
 
 - **List / Raw** (the switch in the output pane header, or **⌘1** / **⌘2**) chooses how
-  reports are drawn. List shows each task as one line: the description in the system font,
+  reports are drawn. List shows each task as one line (more for a long description, with
+  **View > Max Lines per Task**, below): the description in the system font,
   then project, priority and tag badges, and a short due date at the right (red when
   overdue). A task with no due date shows its scheduled date there instead, after a
   calendar glyph, so the `facts`-style reports read as they do in Raw. Badges that the context or filter already pin are left out: under the
@@ -96,9 +97,16 @@ expanded, and no other program can be run from the field.
 - **Up / Down** walk the command history (kept between launches), so **:** then **Up**
   repeats or fixes the last line. **Esc** clears the field and goes back to the list.
 - **⌘=** / **⌘-** / **⌘0** change the font size; the report is re-run so columns fit the window.
+- **View > Max Lines per Task** (1–5, default 1, as in taskchamp) lets a long description wrap
+  in the list instead of being cut short: its first line ends beside the badges and the rest
+  runs below them, up to the date column. Short tasks stay one line, so only long ones make
+  their row taller; past the limit the last line ends in "…" and the tooltip has the full text.
+  Above 1 the rows also get a little more room and a light line between tasks, so you can see
+  where each one ends; at 1 the list stays as compact as before.
+  The description editor is always one line.
 - **⌘R** re-runs the current listing, **⌘L** focuses the command field,
   **⌘⇧O** shows or hides the output pane, **⌘K** clears it.
-- Window size and font size are remembered. Resizing the window re-runs the
+- Window size, font size and the line limit are remembered. Resizing the window re-runs the
   listing at the new width (and a graph at the new height). Reports aren't cut to
   the window: `limit:page` (as in `next`) shows every task, since both views scroll.
 

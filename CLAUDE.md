@@ -23,6 +23,8 @@ working on the code.
   `@edit <id> <text>` commits it, `@keys <vim notation>` posts real key events (`@keys cwnew<Esc><CR>`).
   The context comes from the rc file, not `TASKDATA`: when scratch tasks don't show, the real
   `~/.taskrc` is probably in another context, so use a scratch copy with `task context none`.
+  A preference can be set for one run as an argument, `Taskwarrior -descriptionLines 3 -fontSize 16`
+  (`UserDefaults` reads the argument domain; nothing is saved).
 - Never run mutating commands against the user's real data while testing; always set `TASKDATA`
   to a scratch directory. The user's `~/.taskrc` (context `work`, `bulk=0`, sync server) is still read.
 
@@ -200,6 +202,19 @@ after modifications or when the window geometry changes. Views are thin.
   `ListPalette` colours, not `.primary` / `controlBackgroundColor` (whose text is a shade
   whiter). A change to any of them belongs in both apps. Snapshot PNGs are in the display's
   profile, not sRGB: compare pixel values between snapshots, not with hex from the code.
+- **"Max Lines per Task" (View menu, `AppModel.descriptionLines`, 1–5, default 1) is taskchamp's
+  setting of the same name**, laid out the same way. SwiftUI can't flow text around views, so
+  `TaskRow` splits a long description with Core Text (`DescriptionLines.splitFirstLine`) where
+  its first line ends beside the badges and draws the rest as a second `Text` below them, out
+  to the date column. The split needs the measured widths of the first line and of the badges
+  (`onGeometryChange`), so a row is laid out once unsplit. Measure those two, never the
+  description: in taskchamp that fed the split back into its own input and hung the app. A
+  description with no room for even its first word isn't split and wraps in its own column.
+  The editor stays one line. At 1 the list is unchanged (vimango_hybrid's 20pt pitch, no
+  separators); above 1 every row gets 4pt above and below, a 26pt floor (a one-line row with
+  badges is 2pt taller than one without) and the system's row separators, so each task's
+  extent shows. AppKit draws no separator next to the selected row; its fill marks it.
+  vimango_hybrid's note list has no such setting.
 - Command output for listings goes to the status line, not the log, so refreshes stay quiet.
 - All display colour comes from the user's theme via `rc._forcecolor=on`; the app adds none of its own.
   `dark-256.theme` only colours state (due/overdue/active/recurring/blocked), so a list of plain

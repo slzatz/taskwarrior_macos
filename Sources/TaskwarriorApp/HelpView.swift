@@ -61,6 +61,7 @@ struct HelpSection: Identifiable {
             .init(keys: "⌘R", summary: "Re-run the current listing"),
             .init(keys: "⌘L", summary: "Go to the command line"),
             .init(keys: "⌘= / ⌘- / ⌘0", summary: "Font size larger / smaller / default"),
+            .init(keys: "View menu", summary: "Max Lines per Task (1–5): how far a long description wraps in the list; above 1, lines separate the tasks"),
             .init(keys: "⌘⇧O,  ⌘K", summary: "Show or hide the output pane; clear it"),
             .init(keys: "⌘?", summary: "This help"),
         ]),

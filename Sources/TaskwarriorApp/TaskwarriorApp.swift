@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import TaskwarriorCore
 
 @main
 struct TaskwarriorApp: App {
@@ -36,6 +37,11 @@ struct TaskwarriorApp: App {
                     .keyboardShortcut("-", modifiers: .command)
                 Button("Reset Font Size") { model.resetFontSize() }
                     .keyboardShortcut("0", modifiers: .command)
+                // How far a long description may wrap in the list; short ones stay one line.
+                Picker("Max Lines per Task", selection: Binding(get: { model.descriptionLines },
+                                                                 set: { model.descriptionLines = $0 })) {
+                    ForEach(Array(DescriptionLines.range), id: \.self) { Text("\($0)").tag($0) }
+                }
                 Divider()
                 Button(model.logExpanded ? "Hide Output Pane" : "Show Output Pane") { model.logExpanded.toggle() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])

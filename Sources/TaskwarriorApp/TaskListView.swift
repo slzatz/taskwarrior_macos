@@ -25,6 +25,7 @@ struct TaskListView: View {
                 List(selection: $model.selectedUUID) {
                     ForEach(tasks) { task in
                         TaskRow(task: task, pins: model.listPins, fontSize: fontSize,
+                                maxLines: model.descriptionLines,
                                 isEditing: model.editingUUID == task.uuid,
                                 commit: { text in
                                     endEditing(task)
@@ -46,13 +47,16 @@ struct TaskListView: View {
                                     .fill(task.uuid == selection ? ListPalette.selection : Color.clear)
                             )
                             .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 7))
-                            .listRowSeparator(.hidden)
+                            // Lines between tasks only where rows can differ in height, so
+                            // it shows at a glance how many lines each description has.
+                            // The system's separator colour, so it suits either appearance.
+                            .listRowSeparator(model.descriptionLines > 1 ? .visible : .hidden)
                     }
                 }
                 // Plain, as in vimango_hybrid's note list: it honours the row-height floor and
                 // the zero vertical insets, which set the 20pt pitch (inset and sidebar don't).
                 .listStyle(.plain)
-                .environment(\.defaultMinListRowHeight, 20)
+                .environment(\.defaultMinListRowHeight, model.descriptionLines > 1 ? TaskRow.spacedMinHeight : 20)
                 // The list's own background off, so the palette's behind it shows through.
                 .scrollContentBackground(.hidden)
                 .alternatingRowBackgrounds(.disabled)
@@ -312,6 +316,8 @@ private struct TaskRow: View {
     /// What the context and filters pin. Every row would repeat it, so it gets no badge.
     let pins: FilterPins
     let fontSize: Double
+    /// "Max Lines per Task" (`DescriptionLines`), 1 to 5.
+    let maxLines: Int
     /// The description is a vi-mode field (`ViLineField`): Return commits, Esc in normal mode or
     /// clicking elsewhere cancels, `:` cancels and goes to the command line.
     let isEditing: Bool
@@ -325,22 +331,97 @@ private struct TaskRow: View {
     /// By name, so the one tag a row has room for is the same on every refresh.
     private var tags: [String] { pins.shownTags(task.tags) }
 
-    /// One line, as in taskchamp: the description and its icons, followed by its badges, then
-    /// the due date and note slot at the right edge. The badges and the right edge are laid out
-    /// first, so a long description is what gets cut short; its tooltip has the full text.
+    /// The first line's width and its icons' and badges' width, which don't depend on the
+    /// description, so splitting it can't change them. Zero until measured.
+    @State private var lineWidth: CGFloat = 0
+    @State private var detailsWidth: CGFloat = 0
+
+    private static let spacerMinLength: CGFloat = 8
+    /// With "Max Lines per Task" above 1: the air above and below a row's text, and the floor
+    /// that keeps one-line rows with and without badges (which are 2pt taller) the same height.
+    static let spacedPadding: CGFloat = 4
+    static let spacedMinHeight: CGFloat = 26
+
+    private var hasBadges: Bool {
+        pins.shownProject(task.project) != nil || pins.shownPriority(task.priority).flatMap(priorityColor) != nil
+            || !tags.isEmpty
+    }
+
+    private var hasDetails: Bool { task.isActive || task.isRecurring || hasBadges }
+
+    /// What the first line leaves the description: the line, less its details and the minimum
+    /// spacer, each after a gap of 6. Two points spare, so Core Text's measure never comes out
+    /// wider than SwiftUI's.
+    private var firstLineWidth: CGFloat {
+        lineWidth - (hasDetails ? detailsWidth + 6 : 0) - 6 - Self.spacerMinLength - 2
+    }
+
+    /// How far a badge reaches below the description's line: its text's descent plus its 2pt
+    /// padding, past the description's descent.
+    private var badgeOverhang: CGFloat {
+        let badgeDescent = -NSFont.systemFont(ofSize: fontSize - 2).descender
+        let titleDescent = -NSFont.systemFont(ofSize: fontSize).descender
+        return max(0, badgeDescent + 2 - titleDescent)
+    }
+
+    /// As in taskchamp: the description and its icons, followed by its badges, then the due date
+    /// and note slot at the right edge. The badges and the right edge are laid out first, so a
+    /// long description is what gets cut short; its tooltip has the full text. With "Max Lines
+    /// per Task" above 1, a long description is split where its first line ends beside the
+    /// badges, and the rest wraps below them, up to the date column (SwiftUI can't flow text
+    /// around views). The editor stays one line.
     var body: some View {
+        let split = maxLines > 1 && lineWidth > 0 && !isEditing
+            ? DescriptionLines.splitFirstLine(of: task.description, width: firstLineWidth, fontSize: fontSize)
+            : nil
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if isEditing {
-                editor
-            } else {
-                Text(task.description)
-                    .font(.system(size: fontSize))
-                    .foregroundStyle(ListPalette.title)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .strikethrough(task.isDeleted, color: .red)
-                    .help(task.description)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if isEditing {
+                        editor
+                    } else {
+                        title(split?.first ?? task.description, lineLimit: split == nil ? maxLines : 1)
+                            .accessibilityLabel(task.description)
+                    }
+                    if hasDetails {
+                        details
+                            .layoutPriority(1)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailsWidth = $0 }
+                            // Keeps the second line as close as the description's own wrapped lines.
+                            .padding(.bottom, split == nil ? 0 : -badgeOverhang)
+                    }
+                    Spacer(minLength: Self.spacerMinLength)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { lineWidth = $0 }
+                if let rest = split?.rest {
+                    title(rest, lineLimit: maxLines - 1)
+                        // Ends where a first line without badges can, before the spacer.
+                        .padding(.trailing, Self.spacerMinLength + 6)
+                        .accessibilityHidden(true)
+                }
             }
+            trailing
+                .layoutPriority(1)
+        }
+        // At one line per task the rows keep vimango_hybrid's 20pt pitch. Above that every row
+        // gets some air, since the separators need it and wrapped rows read as blocks.
+        .padding(.vertical, maxLines > 1 ? Self.spacedPadding : 0)
+        .opacity(task.isCompleted || task.isDeleted ? 0.45 : 1)
+    }
+
+    private func title(_ text: String, lineLimit: Int) -> some View {
+        Text(text)
+            .font(.system(size: fontSize))
+            .foregroundStyle(ListPalette.title)
+            .lineLimit(lineLimit)
+            .truncationMode(.tail)
+            .strikethrough(task.isDeleted, color: .red)
+            .help(task.description)
+    }
+
+    /// The description's icons and badges.
+    private var details: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
             if task.isActive {
                 Image(systemName: "play.fill")
                     .font(.system(size: fontSize - 2))
@@ -353,13 +434,10 @@ private struct TaskRow: View {
                     .foregroundStyle(.secondary)
                     .help("Recurring")
             }
-            badges
-                .layoutPriority(1)
-            Spacer(minLength: 8)
-            trailing
-                .layoutPriority(1)
+            if hasBadges {
+                badges
+            }
         }
-        .opacity(task.isCompleted || task.isDeleted ? 0.45 : 1)
     }
 
     /// The field, then its mode as a badge (insert stands out, since Esc there doesn't cancel).

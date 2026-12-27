@@ -8,6 +8,11 @@ working on the code.
 ## Commands
 
 - `make debug` – fast build of `build/Taskwarrior.app`; `make` for release; `make run` opens it.
+- `Scripts/bundle.sh <executable>` is the one place that assembles and signs the `.app`: `make` and
+  the shared Xcode scheme (`.swiftpm/xcode/xcshareddata`, a build post-action) both call it, so an
+  Xcode build updates the bundle the Dock points to. A package's post-action gets no `SRCROOT` or
+  `EXECUTABLE_PATH`, only `WORKSPACE_PATH` and `BUILT_PRODUCTS_DIR`; its output is in
+  `build/xcode-bundle.log`. ⌘R still runs the bare executable, without Info.plist (no bundle id).
 - `make test` – unit tests for `TaskwarriorCore` (parsing, policy, ANSI). Keep them green.
   Needs Xcode: XCTest ships only with Xcode, so this target cannot run at all on a
   Command Line Tools install (`unable to resolve module dependency: 'XCTest'`).
@@ -219,7 +224,7 @@ after modifications or when the window geometry changes. Views are thin.
 - All display colour comes from the user's theme via `rc._forcecolor=on`; the app adds none of its own.
   `dark-256.theme` only colours state (due/overdue/active/recurring/blocked), so a list of plain
   tasks is legitimately monochrome. "No colours" is a `.taskrc` question, not an app bug.
-- The app icon is a committed `Resources/AppIcon.icns` that `make app` copies in (before the
+- The app icon is a committed `Resources/AppIcon.icns` that `Scripts/bundle.sh` copies in (before the
   `codesign` line, which seals `Contents/Resources`) plus `CFBundleIconFile` in the checked-in
   plist. `Scripts/make-icon.swift` draws it and is run **by hand**, not by the Makefile.
   It is a deliberate twin of `~/vimango_hybrid/scripts/make-icon.swift` — same tile grid and

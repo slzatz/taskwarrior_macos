@@ -1,5 +1,9 @@
 .build/
 build/
-.swiftpm/
+# Only the shared Xcode scheme is kept from .swiftpm.
+.swiftpm/*
+!.swiftpm/xcode/
+.swiftpm/xcode/*
+!.swiftpm/xcode/xcshareddata/
 *.xcodeproj
 .DS_Store

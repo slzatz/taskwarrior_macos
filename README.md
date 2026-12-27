@@ -18,7 +18,11 @@ make debug    # faster debug build
 make test     # unit tests for the core library
 ```
 
-The app is a plain Swift package; `open Package.swift` works in Xcode too.
+The app is a plain Swift package; `open Package.swift` works in Xcode too. A
+successful build there (⌘B or ⌘R) also updates `build/Taskwarrior.app`, so a Dock
+icon for that app follows either way of building; quit and reopen the app to get
+the new version. ⌘R itself runs the bare `TaskwarriorApp` executable, which has no
+icon and its own preferences.
 
 ## Using it
 
